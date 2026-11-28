@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+
+
+use App\Models\User;
 use Faker\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,57 +15,62 @@ use Illuminate\Routing\Redirector;
 class UserController extends Controller
 {
 
-public function index(): Factory|View{
+    public function index(): Factory|View
+    {
+        $users = DB::table('users')->get();
 
-$users = DB::table(table:'users')->get();
+        return view('users', compact('users'));
+    }
 
-return view(view:'users', data: compact(var_name:'users'));
+    public function create(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|min:3|max:20',
+            'email' => 'required|email|unique:users'
+        ]);
 
-}
+        DB::table('users')->insert([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => '123456'
+        ]);
 
-public function create(){
+        return redirect()->back();
+    }
 
-DB::table('users')->insert([
-    'name' => $_POST['name'],
-    'email' => $_POST['email'],
-    'password' => '123456'
-]);
+    public function destroy($id): Redirector|RedirectResponse
+    {
+        $user = User::find($id);
 
-return redirect()->back();
+        $user->delete();
 
-}
+        return redirect()->back();
+    }
 
-public function destroy($id): Redirector|RedirectResponse{
+    public function edit($id): Factory|View
+    {
+        $user = DB::table('users')->where('id', '=', $id)->first();
 
-DB::table(table:'users')->where(column:'id', operator:$id)->delete();
+        $users = DB::table('users')->get();
 
-return redirect()->back();
+        return view('users', compact('user', 'users'));
+    }
 
-}
+    public function update(Request $request): Redirector|RedirectResponse
+    {
+        $request->validate([
+            'name' => 'required|min:3|max:20',
+            'email' => 'required|email'
+        ]);
 
-public function edit($id): Factory|View{
+        $user = User::find($request->id);
 
-$user = DB::table(table:'users')->where(column:'id', operator:$id)->first();
+        $user->name = $request->name;
+        $user->email = $request->email;
 
-$users = DB::table(table:'users')->get();
+        $user->save();
 
-return view('users', compact('user', 'users'));
-
-}
-
-public function update($id): Redirector|RedirectResponse {
-
-$id = $_POST['id'];
-
-DB::table('users')
-->where('id', '=', $id)
-->update([
-'name' => $_POST['name'],
-'email' => $_POST['email']
-]);
-
-return redirect(to:'users');
-
-}
+        return redirect('users');
+    }
 
 }
